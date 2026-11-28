@@ -2508,10 +2508,10 @@
                 es_tablero_valido: false,
                 es_legible: false,
                 lectura_detectada: null,
-                coincide: false,
-                alerta_discrepancia: true,
-                modo: 'OFFLINE_RECHAZADA',
-                observacion: 'Foto rechazada (Offline): La imagen está demasiado oscura o la cámara estuvo tapada. Encienda la linterna y enfoque claramente el medidor.',
+                coincide: null,
+                alerta_discrepancia: false,
+                modo: 'OFFLINE_REVISION',
+                observacion: 'Baja iluminación en la toma. Foto guardada para auditoría en segundo plano.',
                 confianza: 0
               });
             }
@@ -2520,10 +2520,10 @@
                 es_tablero_valido: false,
                 es_legible: false,
                 lectura_detectada: null,
-                coincide: false,
-                alerta_discrepancia: true,
-                modo: 'OFFLINE_RECHAZADA',
-                observacion: 'Foto rechazada (Offline): La imagen está sobreexpuesta o quemada por el flash. Evite el reflejo directo en la pantalla del medidor.',
+                coincide: null,
+                alerta_discrepancia: false,
+                modo: 'OFFLINE_REVISION',
+                observacion: 'Reflejo o sobreexposición en la toma. Foto guardada para auditoría en segundo plano.',
                 confianza: 0
               });
             }
@@ -2551,10 +2551,10 @@
                 es_tablero_valido: false,
                 es_legible: false,
                 lectura_detectada: null,
-                coincide: false,
-                alerta_discrepancia: true,
-                modo: 'OFFLINE_RECHAZADA',
-                observacion: 'Foto rechazada (Offline): La imagen está desenfocada o no tiene nitidez suficiente para leer los dígitos.',
+                coincide: null,
+                alerta_discrepancia: false,
+                modo: 'OFFLINE_REVISION',
+                observacion: 'Nitidez reducida en la toma. Foto guardada para auditoría en segundo plano.',
                 confianza: 0
               });
             }
@@ -2772,8 +2772,8 @@
             badgeModo.textContent = '⚡ OCR Local Dispositivo';
             badgeModo.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-cyan-900/50 text-cyan-300 border border-cyan-600/40';
           } else if (resOffline.es_tablero_valido === false) {
-            badgeModo.textContent = '🚫 Calidad Rechazada';
-            badgeModo.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-rose-900/50 text-rose-300 border border-rose-600/40';
+            badgeModo.textContent = 'ℹ️ 2° Plano';
+            badgeModo.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-amber-900/50 text-amber-300 border border-amber-600/40';
           } else {
             badgeModo.textContent = '📡 Auditado Offline';
             badgeModo.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-amber-900/40 text-amber-300 border border-amber-600/40';
@@ -2827,19 +2827,21 @@
         valSugeridoSpan.textContent = valIA !== null ? `${valIA} ${unidad}` : '--';
       }
 
-      // 1. FOTO RECHAZADA (No es tablero, o es oscura/quemada/borrosa en offline)
+      // 1. FOTO CON LUZ O NITIDEZ REDUCIDA / NO RECONOCIDA DIRECTO (ACEPTADA - AUDITORÍA EN 2° PLANO)
       if (ia.es_tablero_valido === false) {
-        statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-rose-950/90 border-2 border-alertRed text-rose-200 shadow-lg';
-        if (statusIcon) statusIcon.textContent = '🚫';
-        statusTitle.textContent = 'Foto Rechazada: Imagen no válida';
-        statusDesc.textContent = ia.observacion || 'La imagen no corresponde al tablero o medidor, o no tiene nitidez/luz suficiente. Vuelva a tomar la foto enfocando el medidor.';
+        statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-amber-950/70 border border-amber-600/70 text-amber-200 shadow-md';
+        if (statusIcon) statusIcon.textContent = 'ℹ️';
+        statusTitle.textContent = 'Foto Aceptada (Auditoría en Segundo Plano)';
+        statusDesc.textContent = (ia.observacion || 'La imagen presenta poca luz o reflejo') + '. Foto registrada correctamente. Puedes continuar con tu registro.';
         if (btnAplicar) btnAplicar.classList.add('hidden');
-        if (valSugeridoSpan) valSugeridoSpan.textContent = 'Rechazada';
+        if (valSugeridoSpan) valSugeridoSpan.textContent = 'Auditoría 2° Plano';
         
         if (input) {
-          input.classList.remove('border-emerald-500', 'text-machinery');
-          input.classList.add('border-alertRed', 'text-alertRed');
+          input.classList.remove('border-alertRed', 'text-alertRed', 'bg-rose-950/50', 'ring-2', 'ring-rose-500');
+          input.classList.add('border-gray-700', 'text-machinery');
         }
+        const errBox = document.getElementById(tipo === 'inicio' ? 'err-ini-4' : 'err-cie-1');
+        if (errBox) errBox.classList.add('hidden');
         return;
       }
 
@@ -2849,7 +2851,7 @@
           statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-blue-950/70 border border-blue-500/50 text-blue-200';
           if (statusIcon) statusIcon.textContent = '✨';
           statusTitle.textContent = `Lectura detectada en foto: ${valIA} ${unidad}`;
-          statusDesc.textContent = `Confianza ${Math.round((ia.confianza || 0.9) * 100)}%. Pulsa el botón abajo para autocompletar tu formulario.`;
+          statusDesc.textContent = `Confianza ${Math.round((ia.confianza || 0.9) * 100)}%. Pulsa el botón abajo si deseas autocompletar tu formulario.`;
           if (btnAplicar) btnAplicar.classList.remove('hidden');
           return;
         }
@@ -2862,38 +2864,47 @@
           statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-emerald-950/80 border-2 border-emerald-500 text-emerald-300';
           if (statusIcon) statusIcon.textContent = '✅';
           statusTitle.textContent = `¡Lectura Verificada! Coincide al 100%`;
-          statusDesc.textContent = `El número manual (${valManual} ${unidad}) y la foto (${valIA} ${unidad}) concuerdan perfectamente. Validación aprobada para avanzar.`;
+          statusDesc.textContent = `El número manual (${valManual} ${unidad}) y la foto (${valIA} ${unidad}) concuerdan perfectamente.`;
           if (btnAplicar) btnAplicar.classList.add('hidden');
 
           if (input) {
-            input.classList.remove('border-alertRed', 'text-alertRed', 'bg-rose-950/50', 'ring-rose-500');
+            input.classList.remove('border-alertRed', 'text-alertRed', 'bg-rose-950/50', 'ring-2', 'ring-rose-500');
             input.classList.add('border-emerald-500', 'text-machinery');
           }
           const errBox = document.getElementById(tipo === 'inicio' ? 'err-ini-4' : 'err-cie-1');
           if (errBox) errBox.classList.add('hidden');
         } else {
-          // DISCREPANCIA DETECTADA (BLOQUEANTE)
-          statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-rose-950/90 border-2 border-alertRed text-rose-200 shadow-xl';
-          if (statusIcon) statusIcon.textContent = '🚨';
-          statusTitle.textContent = `Discrepancia detectada (Diferencia: ${diff.toFixed(1)} ${unidad})`;
-          statusDesc.textContent = `En la foto se lee "${valIA} ${unidad}", pero escribiste "${valManual} ${unidad}". El sistema NO dejará avanzar el registro hasta que los valores coincidan.`;
+          // DISCREPANCIA DETECTADA (INFORMATIVA - NO BLOQUEANTE)
+          statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-amber-950/80 border-2 border-amber-500 text-amber-200 shadow-md';
+          if (statusIcon) statusIcon.textContent = '⚠️';
+          statusTitle.textContent = `Aviso: En foto se detectó ${valIA} ${unidad} (Ingresaste ${valManual} ${unidad})`;
+          statusDesc.textContent = `Si digitaste mal puedes pulsar "Usar lectura de IA", o continuar con tu número ingresado (la foto quedará archivada para revisión de supervisión).`;
           if (btnAplicar) btnAplicar.classList.remove('hidden');
 
           if (input) {
-            input.classList.remove('border-gray-700', 'text-machinery', 'border-emerald-500');
-            input.classList.add('border-alertRed', 'text-alertRed', 'bg-rose-950/50', 'ring-2', 'ring-rose-500');
+            input.classList.remove('border-alertRed', 'text-alertRed', 'bg-rose-950/50', 'ring-2', 'ring-rose-500');
+            input.classList.add('border-amber-500/80', 'text-machinery');
           }
+          const errBox = document.getElementById(tipo === 'inicio' ? 'err-ini-4' : 'err-cie-1');
+          if (errBox) errBox.classList.add('hidden');
         }
         return;
       }
 
-      // 3. FOTO SIN NÚMEROS LEGIBLES (Baja nitidez o display apagado)
+      // 3. FOTO SIN NÚMEROS LEGIBLES (Baja nitidez o display apagado - ACEPTADA)
       if (ia.es_legible === false && ia.es_tablero_valido !== null) {
-        statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-rose-950/80 border-2 border-amber-500 text-amber-200';
-        if (statusIcon) statusIcon.textContent = '🔍';
-        statusTitle.textContent = 'Error: Lectura con baja nitidez';
-        statusDesc.textContent = ia.observacion || 'No se pudieron distinguir con claridad los números del medidor. Tome una foto nítida y enfocada sin reflejos.';
+        statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-amber-950/70 border border-amber-600/70 text-amber-200';
+        if (statusIcon) statusIcon.textContent = 'ℹ️';
+        statusTitle.textContent = 'Foto Aceptada (Auditoría en Segundo Plano)';
+        statusDesc.textContent = (ia.observacion || 'Foto registrada.') + ' Por reflejos o iluminación se auditará en segundo plano. Puedes continuar.';
         if (btnAplicar) btnAplicar.classList.add('hidden');
+        if (valSugeridoSpan) valSugeridoSpan.textContent = 'Auditoría 2° Plano';
+        if (input) {
+          input.classList.remove('border-alertRed', 'text-alertRed', 'bg-rose-950/50', 'ring-2', 'ring-rose-500');
+          input.classList.add('border-gray-700', 'text-machinery');
+        }
+        const errBox = document.getElementById(tipo === 'inicio' ? 'err-ini-4' : 'err-cie-1');
+        if (errBox) errBox.classList.add('hidden');
         return;
       }
 
@@ -2901,8 +2912,8 @@
       if (ia.modo && ia.modo.startsWith('OFFLINE')) {
         statusBanner.className = 'p-3 rounded-xl text-xs font-bold flex items-start gap-2.5 bg-slate-900 border border-machinery/40 text-machinery';
         if (statusIcon) statusIcon.textContent = '🛡️';
-        statusTitle.textContent = 'Foto Sellada y Verificada Offline';
-        statusDesc.textContent = 'Nitidez e iluminación correctas. Foto sellada con marca de agua oficial y GPS.';
+        statusTitle.textContent = 'Foto Sellada y Aceptada';
+        statusDesc.textContent = 'Foto sellada con marca de agua oficial, fecha y GPS. Auditoría en cola para sincronización.';
         if (btnAplicar) btnAplicar.classList.add('hidden');
         if (valSugeridoSpan) valSugeridoSpan.textContent = 'Sellada Offline';
         return;
@@ -2938,7 +2949,8 @@
 
     /**
      * EVALUACIÓN UNIFICADA DE SEGURIDAD (ONLINE Y OFFLINE)
-     * Determina si la lectura coincide y si no hay errores para permitir avanzar.
+     * Determina si la lectura es válida y la foto existe para permitir avanzar.
+     * Auditoría de IA en segundo plano (no bloquea al operador).
      */
     function obtenerEstadoValidacionLectura(tipo = 'inicio') {
       const isInicio = (tipo === 'inicio');
@@ -2966,7 +2978,6 @@
 
       const valManual = parseFloat(document.getElementById(inputId)?.value);
       const foto = fotosEstado[fotoKey];
-      const ia = iaAnalisisEstado[tipo];
 
       // 1. Validar que se haya ingresado un valor numérico
       if (isNaN(valManual) || valManual <= 0) {
@@ -2995,50 +3006,9 @@
         };
       }
 
-      // 4. Si el análisis aún está en proceso
-      const loader = document.getElementById(`ia-loader-${tipo}`);
-      if (loader && !loader.classList.contains('hidden')) {
-        return {
-          puedeAvanzar: false,
-          codigo: 'EN_PROCESO',
-          mensaje: `⏳ <strong>VALIDANDO TABLERO:</strong> Por favor espere un momento mientras se verifica la foto...`
-        };
-      }
-
-      // 5. Validaciones de la foto e IA / Auditoría Visual (ONLINE y OFFLINE)
-      if (ia) {
-        // Foto rechazada (no es tablero o no cumple nitidez/luz)
-        if (ia.es_tablero_valido === false) {
-          return {
-            puedeAvanzar: false,
-            codigo: 'FOTO_RECHAZADA',
-            mensaje: `🚨 <strong>FOTO RECHAZADA:</strong> ${ia.observacion || 'La imagen no corresponde a un tablero válido o no tiene la nitidez requerida. Vuelva a tomar la foto enfocando los números con claridad.'}`
-          };
-        }
-
-        // Lectura ilegible o con error de detección
-        if (ia.es_legible === false && ia.es_tablero_valido !== null) {
-          return {
-            puedeAvanzar: false,
-            codigo: 'LECTURA_ILEGIBLE',
-            mensaje: `🚨 <strong>ERROR EN LECTURA:</strong> ${ia.observacion || 'No se pudieron leer claramente los dígitos en la foto del tablero. Tome una foto nítida y enfocada sin reflejos.'}`
-          };
-        }
-
-        // Discrepancia detectada (no coincide el número ingresado con la foto)
-        const valIA = (ia.lectura_detectada !== null && !isNaN(parseFloat(ia.lectura_detectada))) ? parseFloat(ia.lectura_detectada) : null;
-        if (valIA !== null && valIA > 0) {
-          const diff = Math.abs(valManual - valIA);
-          if (diff > 0.05 || ia.coincide === false || ia.alerta_discrepancia === true) {
-            return {
-              puedeAvanzar: false,
-              codigo: 'DISCREPANCIA',
-              mensaje: `🚨 <strong>DISCREPANCIA DETECTADA (Diferencia: ${diff.toFixed(1)} ${unidad}):</strong> En la foto se lee <strong>${valIA} ${unidad}</strong>, pero escribió <strong>${valManual} ${unidad}</strong>. El registro NO puede avanzar si no coincide. Corrija el número o presione <em>'Usar lectura de IA'</em>.`
-            };
-          }
-        }
-      }
-
+      // 4. Auditoría en segundo plano (NO BLOQUEANTE):
+      // Si la foto presenta poca luz, reflejo o discrepancia con la IA,
+      // la foto se acepta con sello oficial y el operador puede avanzar normalmente.
       return {
         puedeAvanzar: true,
         codigo: 'OK',
