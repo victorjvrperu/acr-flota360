@@ -238,18 +238,37 @@ def desbloquear_lectura_equipo(equipo_id: int, db: Session = Depends(get_db)):
 @router.delete("/equipos/{equipo_id}", status_code=status.HTTP_204_NO_CONTENT)
 def eliminar_equipo(equipo_id: int, db: Session = Depends(get_db)):
     """Elimina un equipo de la flota y sus registros asociados."""
+    from app.models.heavytrack import IncidenteCheckpoint, MantenimientoRepuesto, NotificacionAlerta
+
     equipo = db.query(MaquinariaEquipo).filter(MaquinariaEquipo.id == equipo_id).first()
     if not equipo:
         raise HTTPException(status_code=404, detail="Equipo no encontrado")
 
-    db.query(TurnoOperacion).filter(TurnoOperacion.equipo_id == equipo_id).delete()
-    db.query(ControlCombustible).filter(ControlCombustible.equipo_id == equipo_id).delete()
-    db.query(IncidenteCheckpoint).filter(IncidenteCheckpoint.equipo_id == equipo_id).delete()
-    db.query(OrdenMantenimiento).filter(OrdenMantenimiento.equipo_id == equipo_id).delete()
+    try:
+        orden_ids = [
+            o.id for o in db.query(OrdenMantenimiento.id).filter(OrdenMantenimiento.equipo_id == equipo_id).all()
+        ]
+        if orden_ids:
+            db.query(MantenimientoRepuesto).filter(MantenimientoRepuesto.orden_id.in_(orden_ids)).delete(synchronize_session=False)
 
-    db.delete(equipo)
-    db.commit()
-    return None
+        db.query(MovimientoAlmacen).filter(MovimientoAlmacen.equipo_id == equipo_id).update(
+            {MovimientoAlmacen.equipo_id: None}, synchronize_session=False
+        )
+        db.query(NotificacionAlerta).filter(NotificacionAlerta.equipo_id == equipo_id).update(
+            {NotificacionAlerta.equipo_id: None}, synchronize_session=False
+        )
+
+        db.query(TurnoOperacion).filter(TurnoOperacion.equipo_id == equipo_id).delete(synchronize_session=False)
+        db.query(ControlCombustible).filter(ControlCombustible.equipo_id == equipo_id).delete(synchronize_session=False)
+        db.query(IncidenteCheckpoint).filter(IncidenteCheckpoint.equipo_id == equipo_id).delete(synchronize_session=False)
+        db.query(OrdenMantenimiento).filter(OrdenMantenimiento.equipo_id == equipo_id).delete(synchronize_session=False)
+
+        db.delete(equipo)
+        db.commit()
+        return None
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"No se pudo eliminar el equipo: {str(e)}")
 
 
 @router.put("/equipos/{equipo_id}/asignar")
