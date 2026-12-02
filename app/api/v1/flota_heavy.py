@@ -517,55 +517,59 @@ def configurar_mantenimiento_equipo(
     if not equipo:
         raise HTTPException(status_code=404, detail="Equipo no encontrado")
 
-    es_km = (equipo.tipo_control or '').upper() == 'KILOMETRAJE'
-    if es_km:
-        interv = payload.odometro_intervalo_servicio or payload.intervalo_servicio
-        if interv is not None and interv > 0:
-            equipo.odometro_intervalo_servicio = float(interv)
-        
-        prox = payload.odometro_proximo_servicio or payload.horometro_proximo_servicio
-        if prox is not None:
-            equipo.odometro_proximo_servicio = float(prox)
-        elif interv is not None:
-            equipo.odometro_proximo_servicio = round((equipo.odometro_actual or 0.0) + equipo.odometro_intervalo_servicio, 1)
+    try:
+        es_km = (equipo.tipo_control or '').upper() == 'KILOMETRAJE'
+        if es_km:
+            interv = payload.odometro_intervalo_servicio or payload.intervalo_servicio
+            if interv is not None and interv > 0:
+                equipo.odometro_intervalo_servicio = float(interv)
+            
+            prox = payload.odometro_proximo_servicio or payload.horometro_proximo_servicio
+            if prox is not None:
+                equipo.odometro_proximo_servicio = float(prox)
+            elif interv is not None:
+                equipo.odometro_proximo_servicio = round((equipo.odometro_actual or 0.0) + (equipo.odometro_intervalo_servicio or 5000.0), 1)
 
-        act = payload.odometro_actual or payload.horometro_actual
-        if act is not None and act >= 0:
-            equipo.odometro_actual = float(act)
-    else:
-        if payload.intervalo_servicio is not None and payload.intervalo_servicio > 0:
-            equipo.intervalo_servicio = float(payload.intervalo_servicio)
-
-        if payload.horometro_proximo_servicio is not None:
-            equipo.horometro_proximo_servicio = float(payload.horometro_proximo_servicio)
-        elif payload.intervalo_servicio is not None:
-            equipo.horometro_proximo_servicio = round((equipo.horometro_actual or 0.0) + equipo.intervalo_servicio, 1)
-
-        if payload.horometro_actual is not None and payload.horometro_actual >= 0:
-            equipo.horometro_actual = float(payload.horometro_actual)
-
-    if payload.estado and payload.estado in [EstadoOperativo.EN_MANTENIMIENTO.value, EstadoOperativo.INACTIVO.value, "en_mantenimiento", "inactivo"]:
-        equipo.estado_operativo = payload.estado
-    else:
-        color, horas_restantes = HeavyTrackService.calcular_semaforo_equipo(equipo)
-        if color in ["rojo", "amarillo"]:
-            equipo.estado_operativo = EstadoOperativo.CRITICO.value
+            act = payload.odometro_actual or payload.horometro_actual
+            if act is not None and act >= 0:
+                equipo.odometro_actual = float(act)
         else:
-            equipo.estado_operativo = EstadoOperativo.OPERATIVO.value
+            if payload.intervalo_servicio is not None and payload.intervalo_servicio > 0:
+                equipo.intervalo_servicio = float(payload.intervalo_servicio)
 
-    db.commit()
-    db.refresh(equipo)
+            if payload.horometro_proximo_servicio is not None:
+                equipo.horometro_proximo_servicio = float(payload.horometro_proximo_servicio)
+            elif payload.intervalo_servicio is not None:
+                equipo.horometro_proximo_servicio = round((equipo.horometro_actual or 0.0) + (equipo.intervalo_servicio or 250.0), 1)
 
-    return {
-        "success": True,
-        "mensaje": f"Configuración de mantenimiento actualizada para {equipo.codigo_interno}",
-        "equipo_id": equipo.id,
-        "intervalo_servicio": equipo.intervalo_servicio,
-        "horometro_proximo_servicio": equipo.horometro_proximo_servicio,
-        "horometro_actual": equipo.horometro_actual,
-        "horas_restantes": horas_restantes,
-        "semaforo": color
-    }
+            if payload.horometro_actual is not None and payload.horometro_actual >= 0:
+                equipo.horometro_actual = float(payload.horometro_actual)
+
+        color, horas_restantes = HeavyTrackService.calcular_semaforo_equipo(equipo)
+        if payload.estado and payload.estado in [EstadoOperativo.EN_MANTENIMIENTO.value, EstadoOperativo.INACTIVO.value, "en_mantenimiento", "inactivo"]:
+            equipo.estado_operativo = payload.estado
+        else:
+            if color in ["rojo", "amarillo"]:
+                equipo.estado_operativo = EstadoOperativo.CRITICO.value
+            else:
+                equipo.estado_operativo = EstadoOperativo.OPERATIVO.value
+
+        db.commit()
+        db.refresh(equipo)
+
+        return {
+            "success": True,
+            "mensaje": f"Configuración de mantenimiento actualizada para {equipo.codigo_interno}",
+            "equipo_id": equipo.id,
+            "intervalo_servicio": equipo.intervalo_servicio,
+            "horometro_proximo_servicio": equipo.horometro_proximo_servicio,
+            "horometro_actual": equipo.horometro_actual,
+            "horas_restantes": horas_restantes,
+            "semaforo": color
+        }
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al guardar intervalo: {str(e)}")
 
 
 @router.get("/combustible")
