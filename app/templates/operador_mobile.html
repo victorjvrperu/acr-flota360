@@ -2706,6 +2706,9 @@
         });
       }
 
+      // IA de fotos desactivada temporalmente por límite de cuota de Gemini API
+      return;
+
       try {
         const resp = await fetch('/api/v1/heavy/ia/analizar-tablero', {
           method: 'POST',
