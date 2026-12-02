@@ -190,7 +190,8 @@ class HeavyTrackDB {
   }
 
   async procesarFotosPendientesIA() {
-    if (!navigator.onLine) return { procesadas: 0, motivo: 'offline' };
+    // Desactivado temporalmente por límite de cuota de Gemini API
+    return { procesadas: 0, motivo: 'ia_desactivada' };
 
     await this.autoLimpiarFotosObsoletas();
 
@@ -388,12 +389,12 @@ class HeavyTrackDB {
           (t.kilometraje_fin !== undefined && t.kilometraje_fin !== null)
         ));
 
-        // Si son registros vacíos o corruptos, purgarlos del store local
+        // Si son registros vacíos o corruptos, NO borrarlos silenciosamente: reportar error visible
         if (checkins.length === 0 && checkouts.length === 0) {
-          for (const item of chunk) {
-            await this.eliminarItem('turnos', item.uuid_local);
-          }
-          continue;
+          const msg = 'Turno en cola con datos incompletos (falta equipo_id o lectura)';
+          console.error('[Sync]', msg, chunk);
+          this.ultimoErrorSync = msg;
+          return { success: false, error: msg };
         }
 
         const payload = {
