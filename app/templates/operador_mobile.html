@@ -3275,6 +3275,36 @@
     // ==========================================
     // PASO 6: ESTADO MAQUINARIA (4 FOTOS 360°)
     // ==========================================
+    async function enviarTurnoDirectoOCola(tipo, item) {
+      if (!navigator.onLine) return;
+      try {
+        const payload = {
+          device_id: 'pwa-' + (navigator.userAgent || '').substring(0, 30),
+          turnos: tipo === 'checkin' ? [item] : [],
+          turnos_checkout: tipo === 'checkout' ? [item] : [],
+          combustibles: [],
+          incidentes: []
+        };
+        const resp = await fetch('/api/sync/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (resp.ok && window.heavyDB) {
+          await window.heavyDB.eliminarItem('turnos', item.uuid_local);
+          if (typeof actualizarBannerConectividad === 'function') {
+            actualizarBannerConectividad();
+          }
+          return;
+        }
+      } catch (e) {
+        console.warn('[DirectSync] Fallo envío directo, queda en cola:', e);
+      }
+      if (window.heavyDB) {
+        window.heavyDB.sincronizarBatch();
+      }
+    }
+
     async function finalizarCheckInInicio() {
       const errBox = document.getElementById('err-ini-6');
       const faltan = [];
@@ -3397,9 +3427,7 @@
       // Mostrar ventana de Check In Exitoso con mensaje de uso
       irVentana('win-checkin-exito');
 
-      if (navigator.onLine) {
-        window.heavyDB.sincronizarBatch();
-      }
+      enviarTurnoDirectoOCola('checkin', turnoData);
     }
 
     // ==========================================
@@ -3717,9 +3745,7 @@
       // Mostrar pantalla de agradecimiento con logo
       irVentana('win-checkout-agradecimiento');
 
-      if (navigator.onLine) {
-        window.heavyDB.sincronizarBatch();
-      }
+      enviarTurnoDirectoOCola('checkout', turnoGuardar);
     }
 
     // ==========================================
