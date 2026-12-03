@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Header
 from fastapi.responses import HTMLResponse, StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -224,6 +224,15 @@ def desbloquear_lectura_equipo(equipo_id: int, db: Session = Depends(get_db)):
 
     equipo.lectura_bloqueada = False
     equipo.modificaciones_lectura = 1  # Deja 1 modificación disponible
+    registrar_bitacora(
+        db,
+        accion="DESBLOQUEAR_HOROMETRO",
+        entidad="MaquinariaEquipo",
+        entidad_id=equipo.id,
+        valor_anterior=f"horometro={equipo.horometro_actual}, odometro={equipo.odometro_actual}",
+        valor_nuevo="lectura_bloqueada=False",
+        detalle=f"Desbloqueo de lectura para unidad {equipo.codigo_interno}"
+    )
     db.commit()
     db.refresh(equipo)
 
@@ -263,6 +272,15 @@ def eliminar_equipo(equipo_id: int, db: Session = Depends(get_db)):
         db.query(IncidenteCheckpoint).filter(IncidenteCheckpoint.equipo_id == equipo_id).delete(synchronize_session=False)
         db.query(OrdenMantenimiento).filter(OrdenMantenimiento.equipo_id == equipo_id).delete(synchronize_session=False)
 
+        registrar_bitacora(
+            db,
+            accion="ELIMINAR_EQUIPO",
+            entidad="MaquinariaEquipo",
+            entidad_id=equipo_id,
+            valor_anterior=f"{equipo.codigo_interno} ({equipo.modelo or ''})",
+            valor_nuevo="ELIMINADO",
+            detalle=f"Se eliminó la unidad {equipo.codigo_interno}"
+        )
         db.delete(equipo)
         db.commit()
         return None
@@ -1313,6 +1331,15 @@ def eliminar_personal(personal_id: int, db: Session = Depends(get_db)):
     db.query(MaquinariaEquipo).filter(MaquinariaEquipo.operador_asignado_id == personal_id).update(
         {"operador_asignado_id": None}, synchronize_session=False
     )
+    registrar_bitacora(
+        db,
+        accion="ELIMINAR_PERSONAL",
+        entidad="Personal",
+        entidad_id=personal_id,
+        valor_anterior=f"{personal.nombres} {personal.apellidos} (DNI: {personal.dni}, Rol: {personal.rol})",
+        valor_nuevo="ELIMINADO",
+        detalle=f"Se eliminó al colaborador {personal.nombres} {personal.apellidos}"
+    )
     db.delete(personal)
     db.commit()
     return None
@@ -1664,3 +1691,65 @@ def analizar_tablero_con_ia(payload: AnalisisTableroIARequest):
     return resultado
 
 
+
+
+def registrar_bitacora(
+    db: Session,
+    accion: str,
+    entidad: str,
+    entidad_id: Optional[int] = None,
+    valor_anterior: Optional[str] = None,
+    valor_nuevo: Optional[str] = None,
+    detalle: Optional[str] = None,
+    usuario: str = "Panel Web",
+    rol_usuario: Optional[str] = None
+):
+    """Registra un evento sensible en la bitácora de auditoría."""
+    from app.models.heavytrack import BitacoraAuditoria
+    reg = BitacoraAuditoria(
+        usuario=usuario,
+        rol_usuario=rol_usuario,
+        accion=accion,
+        entidad=entidad,
+        entidad_id=entidad_id,
+        valor_anterior=valor_anterior,
+        valor_nuevo=valor_nuevo,
+        detalle=detalle
+    )
+    db.add(reg)
+
+
+@router.get("/bitacora")
+def listar_bitacora_auditoria(
+    limit: int = 100,
+    x_rol_usuario: Optional[str] = Header(default=None),
+    rol: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    """Lista los eventos de auditoría. Acceso exclusivo para Gerencia."""
+    from app.models.heavytrack import BitacoraAuditoria
+    rol_efectivo = (x_rol_usuario or rol or "").strip().lower()
+    if rol_efectivo not in {"gerencia", "admin", "gerente"}:
+        raise HTTPException(status_code=403, detail="Acceso restringido exclusivamente a Gerencia")
+
+    registros = (
+        db.query(BitacoraAuditoria)
+        .order_by(BitacoraAuditoria.fecha_hora.desc(), BitacoraAuditoria.id.desc())
+        .limit(min(limit, 500))
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "fecha_hora": r.fecha_hora.isoformat() if r.fecha_hora else None,
+            "usuario": r.usuario,
+            "rol_usuario": r.rol_usuario,
+            "accion": r.accion,
+            "entidad": r.entidad,
+            "entidad_id": r.entidad_id,
+            "valor_anterior": r.valor_anterior,
+            "valor_nuevo": r.valor_nuevo,
+            "detalle": r.detalle
+        }
+        for r in registros
+    ]

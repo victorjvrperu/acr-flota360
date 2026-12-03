@@ -465,3 +465,21 @@ class AjusteSistema(Base):
     descripcion = Column(String(255), nullable=True)
     actualizado_en = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+
+# ==========================================
+# 13. BITÁCORA DE AUDITORÍA (SOLO GERENCIA)
+# ==========================================
+class BitacoraAuditoria(Base):
+    __tablename__ = "bitacora_auditoria"
+
+    id = Column(Integer, primary_key=True, index=True)
+    fecha_hora = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    usuario = Column(String(120), nullable=False, default="Sistema")
+    rol_usuario = Column(String(50), nullable=True)
+    accion = Column(String(80), nullable=False, index=True)
+    entidad = Column(String(80), nullable=False, index=True)
+    entidad_id = Column(Integer, nullable=True)
+    valor_anterior = Column(Text, nullable=True)
+    valor_nuevo = Column(Text, nullable=True)
+    detalle = Column(Text, nullable=True)
+

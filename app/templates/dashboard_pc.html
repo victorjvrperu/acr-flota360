@@ -223,6 +223,14 @@
           <span class="text-[10px] bg-machinery text-carbon px-1.5 py-0.5 rounded font-black">APK</span>
         </a>
 
+        <!-- Bitácora de Auditoría (Solo Gerencia) -->
+        <button id="btn-bitacora-gerencia" onclick="abrirModalBitacora()"
+          class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition cursor-pointer shadow-sm"
+          title="Bitácora de Auditoría (Solo Gerencia)">
+          <span>🛡️</span>
+          <span class="hidden md:inline">Bitácora</span>
+        </button>
+
         <!-- Centro de Notificaciones & Alertas WhatsApp -->
         <div class="relative">
           <button id="btn-campana-notificaciones" onclick="togglePanelNotificaciones(event)"
@@ -8071,7 +8079,75 @@ Cargando reporte de flota...
     function verFotoComprobanteModal(fotoBase64) {
       if (!fotoBase64) return;
       const win = window.open();
-      win.document.write(`<body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;height:100vh;"><img src="${fotoBase64}" style="max-width:95%;max-height:95%;border-radius:12px;box-shadow:0 0 30px rgba(0,0,0,0.8);" /></body>`);
+      win.document.write(`<body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;height:100vh;"><img src="${fotoBase64}" style="max-width:95%;max-height:95%;border-radius:12px;box-shadow:0 0 30px rgba(0,0,0,0.8);" />  <!-- MODAL BITÁCORA DE AUDITORÍA (SOLO GERENCIA) -->
+  <div id="modal-bitacora-gerencia" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-carbon border border-amber-500/40 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800 bg-graphite">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">🛡️</span>
+          <div>
+            <h3 class="text-sm font-black text-white uppercase tracking-wide">Bitácora de Auditoría — Solo Gerencia</h3>
+            <p class="text-[11px] text-gray-400">Registro de desbloqueos de horómetro, eliminaciones y cambios críticos</p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('modal-bitacora-gerencia').classList.add('hidden'); document.getElementById('modal-bitacora-gerencia').classList.remove('flex');"
+          class="text-gray-400 hover:text-white text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <div id="bitacora-lista-body" class="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
+        <p class="text-gray-400 text-center py-6">Cargando registros...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function verificarRolBitacora() {
+      try {
+        const u = JSON.parse(localStorage.getItem('heavy_admin_user') || localStorage.getItem('usuario_actual') || '{}');
+        const rol = (u.rol || '').toLowerCase();
+        if (['gerencia', 'admin', 'gerente'].includes(rol)) {
+          const btn = document.getElementById('btn-bitacora-gerencia');
+          if (btn) { btn.classList.remove('hidden'); btn.classList.add('flex'); }
+        }
+      } catch (e) {}
+    })();
+
+    async function abrirModalBitacora() {
+      const modal = document.getElementById('modal-bitacora-gerencia');
+      const body = document.getElementById('bitacora-lista-body');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      body.innerHTML = '<p class="text-gray-400 text-center py-6">Cargando registros...</p>';
+      try {
+        const u = JSON.parse(localStorage.getItem('heavy_admin_user') || localStorage.getItem('usuario_actual') || '{}');
+        const rol = (u.rol || 'gerencia').toLowerCase();
+        const res = await fetch('/api/v1/heavy/bitacora?limit=100', { headers: { 'X-Rol-Usuario': rol } });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          body.innerHTML = `<p class="text-rose-400 text-center py-6">⚠️ ${err.detail || 'Acceso denegado'}</p>`;
+          return;
+        }
+        const rows = await res.json();
+        if (!rows.length) {
+          body.innerHTML = '<p class="text-gray-400 text-center py-6">No hay eventos registrados aún.</p>';
+          return;
+        }
+        body.innerHTML = rows.map(r => `
+          <div class="bg-graphite border border-gray-800 rounded-xl p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-amber-300">${r.accion} · ${r.entidad} #${r.entidad_id ?? '-'}</span>
+              <span class="text-[10px] text-gray-400 font-mono">${(r.fecha_hora || '').replace('T', ' ').substring(0, 19)}</span>
+            </div>
+            <div class="text-gray-200">${r.detalle || ''}</div>
+            ${r.valor_anterior ? `<div class="text-[11px] text-rose-300">Anterior: ${r.valor_anterior}</div>` : ''}
+            ${r.valor_nuevo ? `<div class="text-[11px] text-emerald-300">Nuevo: ${r.valor_nuevo}</div>` : ''}
+          </div>
+        `).join('');
+      } catch (e) {
+        body.innerHTML = '<p class="text-rose-400 text-center py-6">Error al cargar la bitácora.</p>';
+      }
+    }
+  </script>
+</body>`);
     }
 
     function round1(num) {
@@ -8639,6 +8715,74 @@ Cargando reporte de flota...
           errBox.textContent = err.message || 'Error al actualizar personal';
           errBox.classList.remove('hidden');
         }
+      }
+    }
+  </script>
+  <!-- MODAL BITÁCORA DE AUDITORÍA (SOLO GERENCIA) -->
+  <div id="modal-bitacora-gerencia" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-carbon border border-amber-500/40 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800 bg-graphite">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">🛡️</span>
+          <div>
+            <h3 class="text-sm font-black text-white uppercase tracking-wide">Bitácora de Auditoría — Solo Gerencia</h3>
+            <p class="text-[11px] text-gray-400">Registro de desbloqueos de horómetro, eliminaciones y cambios críticos</p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('modal-bitacora-gerencia').classList.add('hidden'); document.getElementById('modal-bitacora-gerencia').classList.remove('flex');"
+          class="text-gray-400 hover:text-white text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+      <div id="bitacora-lista-body" class="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
+        <p class="text-gray-400 text-center py-6">Cargando registros...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function verificarRolBitacora() {
+      try {
+        const u = JSON.parse(localStorage.getItem('heavy_admin_user') || localStorage.getItem('usuario_actual') || '{}');
+        const rol = (u.rol || '').toLowerCase();
+        if (['gerencia', 'admin', 'gerente'].includes(rol)) {
+          const btn = document.getElementById('btn-bitacora-gerencia');
+          if (btn) { btn.classList.remove('hidden'); btn.classList.add('flex'); }
+        }
+      } catch (e) {}
+    })();
+
+    async function abrirModalBitacora() {
+      const modal = document.getElementById('modal-bitacora-gerencia');
+      const body = document.getElementById('bitacora-lista-body');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      body.innerHTML = '<p class="text-gray-400 text-center py-6">Cargando registros...</p>';
+      try {
+        const u = JSON.parse(localStorage.getItem('heavy_admin_user') || localStorage.getItem('usuario_actual') || '{}');
+        const rol = (u.rol || 'gerencia').toLowerCase();
+        const res = await fetch('/api/v1/heavy/bitacora?limit=100', { headers: { 'X-Rol-Usuario': rol } });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          body.innerHTML = `<p class="text-rose-400 text-center py-6">⚠️ ${err.detail || 'Acceso denegado'}</p>`;
+          return;
+        }
+        const rows = await res.json();
+        if (!rows.length) {
+          body.innerHTML = '<p class="text-gray-400 text-center py-6">No hay eventos registrados aún.</p>';
+          return;
+        }
+        body.innerHTML = rows.map(r => `
+          <div class="bg-graphite border border-gray-800 rounded-xl p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-amber-300">${r.accion} · ${r.entidad} #${r.entidad_id ?? '-'}</span>
+              <span class="text-[10px] text-gray-400 font-mono">${(r.fecha_hora || '').replace('T', ' ').substring(0, 19)}</span>
+            </div>
+            <div class="text-gray-200">${r.detalle || ''}</div>
+            ${r.valor_anterior ? `<div class="text-[11px] text-rose-300">Anterior: ${r.valor_anterior}</div>` : ''}
+            ${r.valor_nuevo ? `<div class="text-[11px] text-emerald-300">Nuevo: ${r.valor_nuevo}</div>` : ''}
+          </div>
+        `).join('');
+      } catch (e) {
+        body.innerHTML = '<p class="text-rose-400 text-center py-6">Error al cargar la bitácora.</p>';
       }
     }
   </script>
