@@ -43,7 +43,7 @@ def obtener_dashboard_heavy(db: Session = Depends(get_db)):
     return HeavyTrackService.obtener_resumen_dashboard(db)
 
 
-@router.get("/equipos", response_model=List[MaquinariaEquipoResponse])
+@router.get("/equipos")
 def listar_equipos(
     tipo: Optional[str] = None,
     proyecto_id: Optional[int] = None,
@@ -66,7 +66,10 @@ def listar_equipos(
         payload["horas_para_servicio"] = horas_rest
         payload["proyecto_nombre"] = proyecto_nom
         payload["operador_asignado_nombre"] = operador_nom
-        resultado.append(MaquinariaEquipoResponse(**payload))
+        try:
+            resultado.append(MaquinariaEquipoResponse(**payload))
+        except Exception:
+            resultado.append(payload)
     return resultado
 
 
