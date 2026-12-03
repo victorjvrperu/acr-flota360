@@ -1753,3 +1753,16 @@ def listar_bitacora_auditoria(
         }
         for r in registros
     ]
+
+
+@router.delete("/mantenimiento/ordenes/{orden_id}", status_code=status.HTTP_204_NO_CONTENT)
+def eliminar_orden_mantenimiento(orden_id: int, db: Session = Depends(get_db)):
+    """Elimina una orden de mantenimiento y sus repuestos asociados."""
+    from app.models.heavytrack import MantenimientoRepuesto
+    orden = db.query(OrdenMantenimiento).filter(OrdenMantenimiento.id == orden_id).first()
+    if not orden:
+        raise HTTPException(status_code=404, detail="Orden de mantenimiento no encontrada")
+    db.query(MantenimientoRepuesto).filter(MantenimientoRepuesto.orden_id == orden_id).delete(synchronize_session=False)
+    db.delete(orden)
+    db.commit()
+    return None
