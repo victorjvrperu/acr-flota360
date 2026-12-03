@@ -2,7 +2,8 @@ const {
     default: makeWASocket,
     useMultiFileAuthState,
     DisconnectReason,
-    Browsers
+    Browsers,
+    fetchLatestBaileysVersion
 } = require('@whiskeysockets/baileys');
 const QRCode = require('qrcode');
 const pino = require('pino');
@@ -72,9 +73,11 @@ async function initBaileys() {
         }
 
         const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+        const { version } = await fetchLatestBaileysVersion();
         status = 'connecting';
 
         sock = makeWASocket({
+            version,
             auth: state,
             logger: pino({ level: 'silent' }),
             printQRInTerminal: true,
