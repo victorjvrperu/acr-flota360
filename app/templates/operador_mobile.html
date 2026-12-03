@@ -2647,7 +2647,10 @@
     }
 
     async function analizarTableroConIA(tipo, dataUrl) {
+      // Desactivado temporalmente por límite de cuota de Gemini API
       const box = document.getElementById(`ia-box-${tipo}`);
+      if (box) box.classList.add('hidden');
+      return;
       const loader = document.getElementById(`ia-loader-${tipo}`);
       const resContainer = document.getElementById(`ia-resultado-${tipo}`);
       const badgeModo = document.getElementById(`ia-badge-modo-${tipo}`);
