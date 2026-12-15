@@ -18,7 +18,7 @@ from app.services.seed import seed_flota_inicial
 Base.metadata.create_all(bind=engine)
 try:
     with engine.begin() as conn:
-        conn.exec_driver_sql("ALTER TABLE turno_operaciones ADD COLUMN viajes_despachos TEXT")
+        conn.exec_driver_sql("ALTER TABLE turnos_operacion ADD COLUMN viajes_despachos TEXT")
 except Exception:
     pass
 
