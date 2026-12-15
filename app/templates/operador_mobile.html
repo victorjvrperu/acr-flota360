@@ -1201,6 +1201,26 @@
           </div>
         </div>
 
+        <!-- Viajes y Destinos de Despacho -->
+        <div class="bg-carbon/80 border border-gray-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-xs font-black text-machinery uppercase tracking-wide">🚛 Viajes y Destinos de Despacho</h4>
+              <p class="text-[10px] text-gray-400">Registra la cantidad de viajes y el lugar de cada despacho</p>
+            </div>
+            <button type="button" onclick="agregarFilaViaje()" class="px-2.5 py-1.5 rounded-lg bg-machinery/20 hover:bg-machinery/30 border border-machinery/50 text-machinery text-[11px] font-black cursor-pointer">
+              + Agregar
+            </button>
+          </div>
+          <div id="lista-viajes-checkout" class="space-y-2">
+            <div class="viaje-row grid grid-cols-12 gap-2 items-center">
+              <input type="number" min="1" step="1" placeholder="Viajes" class="viaje-cant col-span-3 bg-graphite border border-gray-700 rounded-lg px-2.5 py-2 text-white text-xs font-bold text-center focus:border-machinery focus:outline-none">
+              <input type="text" placeholder="Lugar / Destino (ej. Colegio Bosco)" class="viaje-lugar col-span-8 bg-graphite border border-gray-700 rounded-lg px-2.5 py-2 text-white text-xs focus:border-machinery focus:outline-none">
+              <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-rose-400 hover:text-rose-300 font-black text-base text-center cursor-pointer">&times;</button>
+            </div>
+          </div>
+        </div>
+
         <div id="err-cie-3" class="hidden text-xs text-rose-300 font-bold bg-rose-950/70 p-3 rounded-xl border border-rose-800"></div>
 
         <div class="grid grid-cols-2 gap-3 pt-2">
@@ -3615,6 +3635,19 @@
       }
     }
 
+    function agregarFilaViaje() {
+      const cont = document.getElementById('lista-viajes-checkout');
+      if (!cont) return;
+      const div = document.createElement('div');
+      div.className = 'viaje-row grid grid-cols-12 gap-2 items-center';
+      div.innerHTML = `
+        <input type="number" min="1" step="1" placeholder="Viajes" class="viaje-cant col-span-3 bg-graphite border border-gray-700 rounded-lg px-2.5 py-2 text-white text-xs font-bold text-center focus:border-machinery focus:outline-none">
+        <input type="text" placeholder="Lugar / Destino" class="viaje-lugar col-span-8 bg-graphite border border-gray-700 rounded-lg px-2.5 py-2 text-white text-xs focus:border-machinery focus:outline-none">
+        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-rose-400 hover:text-rose-300 font-black text-base text-center cursor-pointer">&times;</button>
+      `;
+      cont.appendChild(div);
+    }
+
     async function finalizarCheckOutCierre() {
       const errBox = document.getElementById('err-cie-3');
 
@@ -3653,6 +3686,14 @@
 
       const turnoUuid = turnoEnCurso ? turnoEnCurso.uuid_local : window.heavyDB.generarUUID();
       const descInc = huboIncidenciaOpcion ? document.getElementById('wizard-inc-desc').value.trim() : null;
+      const viajesLista = [];
+      document.querySelectorAll('#lista-viajes-checkout .viaje-row').forEach(row => {
+        const cant = parseInt(row.querySelector('.viaje-cant')?.value || '0', 10);
+        const lugar = (row.querySelector('.viaje-lugar')?.value || '').trim();
+        if (cant > 0 && lugar) {
+          viajesLista.push({ viajes: cant, lugar });
+        }
+      });
 
       const turnoUpdate = {
         uuid_local: turnoUuid,
@@ -3671,6 +3712,7 @@
         foto_fin_derecha: fotosEstado.fin_der,
         hubo_incidencia: huboIncidenciaOpcion,
         incidencia_descripcion: descInc,
+        viajes_despachos: viajesLista.length > 0 ? JSON.stringify(viajesLista) : null,
         foto_incidencia: fotosEstado.fin_incidente
       };
 

@@ -441,6 +441,7 @@ def listar_turnos_operacion(
             "foto_fin_derecha": t.foto_fin_derecha,
             "hubo_incidencia": t.hubo_incidencia or False,
             "incidencia_descripcion": t.incidencia_descripcion,
+            "viajes_despachos": t.viajes_despachos,
             "foto_incidencia": t.foto_incidencia,
             "estado_sync": t.estado_sync,
             "creado_en": t.creado_en

@@ -226,6 +226,7 @@ class TurnoOperacion(Base):
     # Reporte de Incidencia / Percance al Cierre
     hubo_incidencia = Column(Boolean, default=False, nullable=True)
     incidencia_descripcion = Column(Text, nullable=True)
+    viajes_despachos = Column(Text, nullable=True)
     foto_incidencia = Column(Text, nullable=True)
 
     # Coordenadas GPS del Turno (inicio y cierre)

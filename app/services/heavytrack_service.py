@@ -247,6 +247,8 @@ class HeavyTrackService:
             turno.foto_fin_derecha = getattr(out, "foto_fin_derecha", None)
             turno.hubo_incidencia = getattr(out, "hubo_incidencia", False)
             turno.incidencia_descripcion = getattr(out, "incidencia_descripcion", None)
+            if getattr(out, "viajes_despachos", None) is not None:
+                turno.viajes_despachos = out.viajes_despachos
             turno.foto_incidencia = getattr(out, "foto_incidencia", None)
 
             # Si hubo incidencia al cierre, registrar en incidentes_checkpoint automáticamente

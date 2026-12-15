@@ -5218,9 +5218,20 @@ Cargando reporte de flota...
           ? `<button onclick="verFoto('${t.foto_fin}', 'Horómetro Fin - ${t.equipo_codigo}')" class="px-2 py-0.5 bg-graphiteLight hover:bg-emerald-400 hover:text-carbon text-[11px] rounded font-bold border border-gray-700 transition" title="Ver foto horómetro final">📸 ${hFin !== null ? hFin.toFixed(1) + 'h' : 'Fin'}</button>`
           : (hFin !== null ? `<span class="font-mono text-gray-300">${hFin.toFixed(1)}h</span>` : '<span class="text-amber-400 text-[10px] font-bold">En turno...</span>');
 
-        const incidenciaHtml = t.hubo_incidencia
+        let viajesHtml = '';
+        if (t.viajes_despachos) {
+          try {
+            const listaV = typeof t.viajes_despachos === 'string' ? JSON.parse(t.viajes_despachos) : t.viajes_despachos;
+            if (Array.isArray(listaV) && listaV.length > 0) {
+              const resumen = listaV.map(v => `${v.viajes}x ${v.lugar}`).join(' · ');
+              viajesHtml = `<div class="mt-1 text-[10px] text-emerald-300 font-bold" title="${resumen}">🚛 ${resumen}</div>`;
+            }
+          } catch (e) {}
+        }
+
+        const incidenciaHtml = (t.hubo_incidencia
           ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950/80 text-rose-300 border border-rose-800" title="${t.incidencia_descripcion || 'Incidencia'}">⚠️ ${t.incidencia_descripcion ? (t.incidencia_descripcion.substring(0, 25) + '...') : 'Incidencia'}</span>`
-          : `<span class="text-gray-500 text-[11px]">Conforme</span>`;
+          : `<span class="text-gray-500 text-[11px]">Conforme</span>`) + viajesHtml;
 
         let combustibleHtml = '<span class="text-gray-600">-</span>';
         if (gal > 0) {
