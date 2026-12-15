@@ -16,6 +16,11 @@ from app.services.seed import seed_flota_inicial
 
 # 1. Crear tablas en la base de datos
 Base.metadata.create_all(bind=engine)
+try:
+    with engine.begin() as conn:
+        conn.exec_driver_sql("ALTER TABLE turno_operaciones ADD COLUMN viajes_despachos TEXT")
+except Exception:
+    pass
 
 # 2. Inicializar seeder de datos iniciales
 with SessionLocal() as db_session:
