@@ -231,13 +231,30 @@ class HeavyTrackService:
             ).first()
 
             if not turno:
-                detalles.append(BatchSyncItemStatus(
-                    uuid_local=out.uuid_local,
-                    tipo="turno_checkout",
-                    status="error",
-                    mensaje="Turno no encontrado para registrar check-out"
-                ))
-                continue
+                eq_id = getattr(out, "equipo_id", None)
+                op_id = getattr(out, "operador_id", None)
+                proy_id = getattr(out, "proyecto_id", None)
+                if eq_id and op_id:
+                    turno = TurnoOperacion(
+                        uuid_local=out.uuid_local,
+                        equipo_id=eq_id,
+                        operador_id=op_id,
+                        proyecto_id=proy_id or 1,
+                        fecha=getattr(out, "fecha", None) or date.today(),
+                        horometro_inicio=getattr(out, "horometro_inicio", None) or out.horometro_fin or 0.0,
+                        kilometraje_inicio=getattr(out, "kilometraje_inicio", 0.0) or 0.0,
+                        foto_horometro_inicio=getattr(out, "foto_horometro_inicio", None) or out.foto_horometro_fin or "",
+                        estado_sync=EstadoSync.SINCRONIZADO.value
+                    )
+                    db.add(turno)
+                else:
+                    detalles.append(BatchSyncItemStatus(
+                        uuid_local=out.uuid_local,
+                        tipo="turno_checkout",
+                        status="error",
+                        mensaje="Turno no encontrado para registrar check-out"
+                    ))
+                    continue
 
             turno.horometro_fin = out.horometro_fin
             turno.foto_horometro_fin = out.foto_horometro_fin
