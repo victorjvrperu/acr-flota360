@@ -1770,3 +1770,14 @@ def eliminar_orden_mantenimiento(orden_id: int, db: Session = Depends(get_db)):
     db.delete(orden)
     db.commit()
     return None
+
+
+@router.delete("/turnos/{turno_id}", status_code=status.HTTP_204_NO_CONTENT)
+def eliminar_turno_operacion(turno_id: int, db: Session = Depends(get_db)):
+    """Elimina un turno de operación específico."""
+    turno = db.query(TurnoOperacion).filter(TurnoOperacion.id == turno_id).first()
+    if not turno:
+        raise HTTPException(status_code=404, detail="Turno no encontrado")
+    db.delete(turno)
+    db.commit()
+    return None
