@@ -423,30 +423,49 @@ def listar_turnos_operacion(
             "kilometraje_inicio": t.kilometraje_inicio or 0.0,
             "kilometraje_fin": t.kilometraje_fin or 0.0,
             "km_recorridos": t.km_recorridos or 0.0,
-            "foto_inicio": t.foto_horometro_inicio,
-            "foto_fin": t.foto_horometro_fin,
+            "foto_inicio": f"/api/v1/heavy/turnos/{t.id}/foto/foto_horometro_inicio" if t.foto_horometro_inicio else None,
+            "foto_fin": f"/api/v1/heavy/turnos/{t.id}/foto/foto_horometro_fin" if t.foto_horometro_fin else None,
             "abastecio_combustible": t.abastecio_combustible or False,
             "combustible_galones": t.combustible_galones or 0.0,
             "combustible_precio_galon": t.combustible_precio_galon or 0.0,
             "combustible_total_soles": t.combustible_total_soles or 0.0,
             "ratio_gal_hora": ratio,
-            "foto_combustible": t.foto_combustible,
-            "foto_inicio_delantera": t.foto_inicio_delantera,
-            "foto_inicio_trasera": t.foto_inicio_trasera,
-            "foto_inicio_izquierda": t.foto_inicio_izquierda,
-            "foto_inicio_derecha": t.foto_inicio_derecha,
-            "foto_fin_delantera": t.foto_fin_delantera,
-            "foto_fin_trasera": t.foto_fin_trasera,
-            "foto_fin_izquierda": t.foto_fin_izquierda,
-            "foto_fin_derecha": t.foto_fin_derecha,
+            "foto_combustible": f"/api/v1/heavy/turnos/{t.id}/foto/foto_combustible" if t.foto_combustible else None,
+            "foto_inicio_delantera": f"/api/v1/heavy/turnos/{t.id}/foto/foto_inicio_delantera" if t.foto_inicio_delantera else None,
+            "foto_inicio_trasera": f"/api/v1/heavy/turnos/{t.id}/foto/foto_inicio_trasera" if t.foto_inicio_trasera else None,
+            "foto_inicio_izquierda": f"/api/v1/heavy/turnos/{t.id}/foto/foto_inicio_izquierda" if t.foto_inicio_izquierda else None,
+            "foto_inicio_derecha": f"/api/v1/heavy/turnos/{t.id}/foto/foto_inicio_derecha" if t.foto_inicio_derecha else None,
+            "foto_fin_delantera": f"/api/v1/heavy/turnos/{t.id}/foto/foto_fin_delantera" if t.foto_fin_delantera else None,
+            "foto_fin_trasera": f"/api/v1/heavy/turnos/{t.id}/foto/foto_fin_trasera" if t.foto_fin_trasera else None,
+            "foto_fin_izquierda": f"/api/v1/heavy/turnos/{t.id}/foto/foto_fin_izquierda" if t.foto_fin_izquierda else None,
+            "foto_fin_derecha": f"/api/v1/heavy/turnos/{t.id}/foto/foto_fin_derecha" if t.foto_fin_derecha else None,
             "hubo_incidencia": t.hubo_incidencia or False,
             "incidencia_descripcion": t.incidencia_descripcion,
             "viajes_despachos": t.viajes_despachos,
-            "foto_incidencia": t.foto_incidencia,
+            "foto_incidencia": f"/api/v1/heavy/turnos/{t.id}/foto/foto_incidencia" if t.foto_incidencia else None,
             "estado_sync": t.estado_sync,
             "creado_en": t.creado_en
         })
     return resultado
+
+
+@router.get("/turnos/{turno_id}/foto/{campo}")
+def obtener_foto_turno(turno_id: int, campo: str, db: Session = Depends(get_db)):
+    """Devuelve una foto específica de un turno bajo demanda."""
+    campos_permitidos = {
+        "foto_horometro_inicio", "foto_horometro_fin", "foto_combustible", "foto_incidencia",
+        "foto_inicio_delantera", "foto_inicio_trasera", "foto_inicio_izquierda", "foto_inicio_derecha",
+        "foto_fin_delantera", "foto_fin_trasera", "foto_fin_izquierda", "foto_fin_derecha",
+    }
+    if campo not in campos_permitidos:
+        raise HTTPException(status_code=400, detail="Campo de foto no válido")
+    turno = db.query(TurnoOperacion).filter(TurnoOperacion.id == turno_id).first()
+    if not turno:
+        raise HTTPException(status_code=404, detail="Turno no encontrado")
+    val = getattr(turno, campo, None)
+    if not val:
+        raise HTTPException(status_code=404, detail="Foto no registrada")
+    return {"foto": val}
 
 
 @router.get("/turnos/exportar-excel")
