@@ -557,6 +557,10 @@
             <span class="text-2xl shrink-0">🚨</span>
             <span id="txt-alerta-horometro-menor">⚠️ ATENCIÓN: La lectura ingresada es MENOR a la registrada anteriormente.</span>
           </div>
+          <div id="alerta-horometro-diferente" class="hidden mt-2 p-3 rounded-xl bg-amber-950/80 border border-amber-500/70 text-amber-200 text-xs font-bold flex items-center gap-2">
+            <span class="text-xl shrink-0">⚠️</span>
+            <span id="txt-alerta-horometro-diferente">Observación: La lectura ingresada es distinta a la última registrada.</span>
+          </div>
         </div>
 
         <div>
@@ -3178,11 +3182,14 @@
       const input = document.getElementById('wizard-horometro-inicio');
       const alertaBox = document.getElementById('alerta-horometro-menor');
       const alertaTxt = document.getElementById('txt-alerta-horometro-menor');
+      const alertaDifBox = document.getElementById('alerta-horometro-diferente');
+      const alertaDifTxt = document.getElementById('txt-alerta-horometro-diferente');
       const errBox = document.getElementById('err-ini-4');
 
       const val = parseFloat(input.value);
 
       if (!isNaN(val) && val > 0 && lecturaAnterior > 0 && val < lecturaAnterior) {
+        if (alertaDifBox) alertaDifBox.classList.add('hidden');
         // MARCAR EN ROJO Y AVISAR
         input.classList.remove('border-gray-700', 'text-machinery', 'focus:border-machinery', 'border-emerald-500');
         input.classList.add('border-alertRed', 'text-alertRed', 'bg-rose-950/50', 'ring-2', 'ring-rose-500');
@@ -3194,6 +3201,14 @@
         return false;
       } else {
         alertaBox.classList.add('hidden');
+        if (alertaDifBox && alertaDifTxt) {
+          if (!isNaN(val) && val > 0 && lecturaAnterior > 0 && Math.abs(val - lecturaAnterior) >= 0.1) {
+            alertaDifTxt.textContent = `⚠️ Observación: Ingresaste ${val} ${unidad}, pero el último ${tipoNombre} registrado es ${lecturaAnterior} ${unidad}. Verifica que no haya un error de dígito.`;
+            alertaDifBox.classList.remove('hidden');
+          } else {
+            alertaDifBox.classList.add('hidden');
+          }
+        }
         if (iaAnalisisEstado.inicio) {
           actualizarUIIA('inicio');
         } else {
