@@ -1800,3 +1800,18 @@ def eliminar_turno_operacion(turno_id: int, db: Session = Depends(get_db)):
     db.delete(turno)
     db.commit()
     return None
+
+
+@router.patch("/turnos/{turno_id}")
+def actualizar_horometro_turno(turno_id: int, payload: dict, db: Session = Depends(get_db)):
+    """Corrige horometro_inicio / horometro_fin de un turno específico."""
+    turno = db.query(TurnoOperacion).filter(TurnoOperacion.id == turno_id).first()
+    if not turno:
+        raise HTTPException(status_code=404, detail="Turno no encontrado")
+    if "horometro_inicio" in payload and payload["horometro_inicio"] is not None:
+        turno.horometro_inicio = float(payload["horometro_inicio"])
+    if "horometro_fin" in payload and payload["horometro_fin"] is not None:
+        turno.horometro_fin = float(payload["horometro_fin"])
+    db.commit()
+    db.refresh(turno)
+    return {"success": True, "turno_id": turno.id, "horometro_inicio": turno.horometro_inicio, "horometro_fin": turno.horometro_fin}
