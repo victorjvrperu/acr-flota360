@@ -1812,6 +1812,9 @@ def actualizar_horometro_turno(turno_id: int, payload: dict, db: Session = Depen
         turno.horometro_inicio = float(payload["horometro_inicio"])
     if "horometro_fin" in payload and payload["horometro_fin"] is not None:
         turno.horometro_fin = float(payload["horometro_fin"])
+    if turno.horometro_inicio is not None and turno.horometro_fin is not None:
+        brutas = max(0.0, round(turno.horometro_fin - turno.horometro_inicio, 2))
+        turno.horas_trabajadas = max(0.0, round(brutas - 0.25, 2)) if brutas > 0.25 else brutas
     db.commit()
     db.refresh(turno)
     return {"success": True, "turno_id": turno.id, "horometro_inicio": turno.horometro_inicio, "horometro_fin": turno.horometro_fin}
