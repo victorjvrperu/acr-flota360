@@ -151,7 +151,7 @@ def enviar_whatsapp(pdf_bytes: bytes, filename: str, caption: str):
         "caption": caption,
     }
     req = urllib.request.Request(
-        f"{WA_GATEWAY}/send-document",
+        f"{WA_GATEWAY}/send-document-base64",
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",

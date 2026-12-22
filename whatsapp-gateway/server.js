@@ -451,9 +451,9 @@ app.post(['/logout', '/reset'], async (req, res) => {
 });
 
 // Iniciar servidor y socket Baileys
-app.post('/send-document', async (req, res) => {
+app.post('/send-document-base64', async (req, res) => {
     try {
-        if (!sock || status !== 'connected') {
+        if (!sock || (status !== 'open' && status !== 'connected')) {
             return res.status(503).json({ success: false, detail: 'WhatsApp no conectado' });
         }
         const { number, filename, mimetype, base64, caption } = req.body;
