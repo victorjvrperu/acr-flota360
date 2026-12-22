@@ -158,6 +158,18 @@ async function initBaileys() {
 
                 console.log(`[Baileys ACR] Mensaje recibido de ${senderJid}: "${text}"`);
 
+                const cmd = text.trim().toUpperCase();
+                if (senderJid.includes('51924120551') && ['CHECKIN', 'CHECK IN', 'CHECKOUT', 'CHECK OUT'].includes(cmd)) {
+                    const modo = cmd.includes('OUT') ? 'checkout' : 'checkin';
+                    const { exec } = require('child_process');
+                    const path = require('path');
+                    const scriptPath = path.join(__dirname, '..', 'scripts', 'reporte_diario_whatsapp.py');
+                    exec(`python3 "${scriptPath}" ${modo}`, (err, stdout, stderr) => {
+                        if (err) console.error('[WA Comando Error]', err.message, stderr);
+                        else console.log('[WA Comando OK]', stdout);
+                    });
+                }
+
                 forwardToFastAPI({
                     event: 'message_received',
                     from: senderJid,
@@ -435,6 +447,27 @@ app.post(['/logout', '/reset'], async (req, res) => {
 });
 
 // Iniciar servidor y socket Baileys
+app.post('/send-document', async (req, res) => {
+    try {
+        if (!sock || status !== 'connected') {
+            return res.status(503).json({ success: false, detail: 'WhatsApp no conectado' });
+        }
+        const { number, filename, mimetype, base64, caption } = req.body;
+        const cleanNum = String(number).replace(/\D/g, '');
+        const jid = `${cleanNum}@s.whatsapp.net`;
+        const buffer = Buffer.from(base64, 'base64');
+        await sock.sendMessage(jid, {
+            document: buffer,
+            mimetype: mimetype || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            fileName: filename || 'reporte.xlsx',
+            caption: caption || ''
+        });
+        return res.json({ success: true, to: cleanNum, filename });
+    } catch (e) {
+        return res.status(500).json({ success: false, detail: e.message });
+    }
+});
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`[ACR WhatsApp Gateway] Servidor HTTP escuchando en http://127.0.0.1:${PORT}`);
     initBaileys();
