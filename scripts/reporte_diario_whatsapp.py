@@ -17,7 +17,7 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, 
 
 API_BASE = "http://127.0.0.1:8001/api/v1/heavy"
 WA_GATEWAY = "http://127.0.0.1:3334"
-DESTINO = "51924120551"
+DESTINOS = ["51924120551", "51913440093"]
 
 
 def hora_peru(creado_en_str: str) -> str:
@@ -153,21 +153,23 @@ def generar_pdf(modo: str) -> tuple[bytes, str, str]:
 
 
 def enviar_whatsapp(pdf_bytes: bytes, filename: str, caption: str):
-    payload = {
-        "number": DESTINO,
-        "filename": filename,
-        "mimetype": "application/pdf",
-        "base64": base64.b64encode(pdf_bytes).decode(),
-        "caption": caption,
-    }
-    req = urllib.request.Request(
-        f"{WA_GATEWAY}/send-document-base64",
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=20) as r:
-        print(r.read().decode())
+    b64 = base64.b64encode(pdf_bytes).decode()
+    for dest in DESTINOS:
+        payload = {
+            "number": dest,
+            "filename": filename,
+            "mimetype": "application/pdf",
+            "base64": b64,
+            "caption": caption,
+        }
+        req = urllib.request.Request(
+            f"{WA_GATEWAY}/send-document-base64",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as r:
+            print(dest, r.read().decode())
 
 
 if __name__ == "__main__":
