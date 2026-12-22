@@ -5043,24 +5043,12 @@ Cargando reporte de flota...
       }
     }
 
-    async function verFoto(url, titulo) {
+    function verFoto(url, titulo) {
       const modal = document.getElementById('modal-foto-preview');
-      const img = document.getElementById('foto-preview-img');
+      document.getElementById('foto-preview-img').src = url;
       document.getElementById('foto-preview-titulo').textContent = `📸 ${titulo}`;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      if (typeof url === 'string' && url.startsWith('/api/v1/heavy/turnos/')) {
-        img.src = '';
-        try {
-          const res = await fetch(url);
-          if (res.ok) {
-            const data = await res.json();
-            img.src = data.foto || '';
-          }
-        } catch (e) {}
-      } else {
-        img.src = url;
-      }
     }
 
     // ==========================================

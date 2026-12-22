@@ -451,7 +451,9 @@ def listar_turnos_operacion(
 
 @router.get("/turnos/{turno_id}/foto/{campo}")
 def obtener_foto_turno(turno_id: int, campo: str, db: Session = Depends(get_db)):
-    """Devuelve una foto específica de un turno bajo demanda."""
+    """Devuelve una foto específica de un turno bajo demanda como imagen binaria."""
+    import base64
+    from fastapi.responses import Response
     campos_permitidos = {
         "foto_horometro_inicio", "foto_horometro_fin", "foto_combustible", "foto_incidencia",
         "foto_inicio_delantera", "foto_inicio_trasera", "foto_inicio_izquierda", "foto_inicio_derecha",
@@ -465,6 +467,10 @@ def obtener_foto_turno(turno_id: int, campo: str, db: Session = Depends(get_db))
     val = getattr(turno, campo, None)
     if not val:
         raise HTTPException(status_code=404, detail="Foto no registrada")
+    if isinstance(val, str) and val.startswith("data:"):
+        header, b64data = val.split(",", 1)
+        mime = header.split(";")[0].replace("data:", "") or "image/jpeg"
+        return Response(content=base64.b64decode(b64data), media_type=mime)
     return {"foto": val}
 
 
