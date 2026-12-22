@@ -176,3 +176,9 @@ if __name__ == "__main__":
     modo = sys.argv[1].lower() if len(sys.argv) > 1 else "checkin"
     pdf_bytes, fname, cap = generar_pdf(modo)
     enviar_whatsapp(pdf_bytes, fname, cap)
+    try:
+        from reporte_excel_mensual import generar_excel_mensual, enviar_whatsapp as enviar_xlsx
+        xlsx_bytes, xname, xcap = generar_excel_mensual()
+        enviar_xlsx(xlsx_bytes, xname, xcap)
+    except Exception as e:
+        print("Error enviando Excel mensual:", e)

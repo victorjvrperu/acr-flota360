@@ -159,15 +159,16 @@ async function initBaileys() {
                 console.log(`[Baileys ACR] Mensaje recibido de ${senderJid}: "${text}"`);
 
                 const cmd = text.trim().toUpperCase();
-                if (['CHECKIN', 'CHECK IN', 'CHECKOUT', 'CHECK OUT'].includes(cmd)) {
-                    const modo = cmd.includes('OUT') ? 'checkout' : 'checkin';
+                if (['CHECKIN', 'CHECK IN', 'CHECKOUT', 'CHECK OUT', 'REPORTE'].includes(cmd)) {
                     const { exec } = require('child_process');
-                    const path = require('path');
                     const fs = require('fs');
-                    const scriptPath = '/var/www/acr-flota360/scripts/reporte_diario_whatsapp.py';
+                    const scriptPath = cmd === 'REPORTE'
+                        ? '/var/www/acr-flota360/scripts/reporte_excel_mensual.py'
+                        : '/var/www/acr-flota360/scripts/reporte_diario_whatsapp.py';
+                    const arg = cmd === 'REPORTE' ? '' : (cmd.includes('OUT') ? 'checkout' : 'checkin');
                     const venvPy = '/var/www/acr-flota360/.venv/bin/python';
                     const pyBin = fs.existsSync(venvPy) ? venvPy : 'python3';
-                    exec(`"${pyBin}" "${scriptPath}" ${modo}`, (err, stdout, stderr) => {
+                    exec(`"${pyBin}" "${scriptPath}" ${arg}`, (err, stdout, stderr) => {
                         if (err) console.error('[WA Comando Error]', err.message, stderr);
                         else console.log('[WA Comando OK]', stdout);
                     });
