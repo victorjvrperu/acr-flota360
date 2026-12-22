@@ -164,7 +164,7 @@ async function initBaileys() {
                     const { exec } = require('child_process');
                     const path = require('path');
                     const fs = require('fs');
-                    const scriptPath = path.join(__dirname, '..', 'scripts', 'reporte_diario_whatsapp.py');
+                    const scriptPath = '/var/www/acr-flota360/scripts/reporte_diario_whatsapp.py';
                     const venvPy = '/var/www/acr-flota360/.venv/bin/python';
                     const pyBin = fs.existsSync(venvPy) ? venvPy : 'python3';
                     exec(`"${pyBin}" "${scriptPath}" ${modo}`, (err, stdout, stderr) => {
