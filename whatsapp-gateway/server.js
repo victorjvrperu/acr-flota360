@@ -159,15 +159,21 @@ async function initBaileys() {
                 console.log(`[Baileys ACR] Mensaje recibido de ${senderJid}: "${text}"`);
 
                 const cmd = text.trim().toUpperCase();
-                if (senderJid.includes('51924120551') && ['CHECKIN', 'CHECK IN', 'CHECKOUT', 'CHECK OUT'].includes(cmd)) {
+                const altJid = msg.key.remoteJidAlt || msg.key.participantAlt || '';
+                const esAutorizado = senderJid.includes('51924120551') || altJid.includes('51924120551');
+                if (esAutorizado && ['CHECKIN', 'CHECK IN', 'CHECKOUT', 'CHECK OUT'].includes(cmd)) {
                     const modo = cmd.includes('OUT') ? 'checkout' : 'checkin';
                     const { exec } = require('child_process');
                     const path = require('path');
+                    const fs = require('fs');
                     const scriptPath = path.join(__dirname, '..', 'scripts', 'reporte_diario_whatsapp.py');
-                    exec(`python3 "${scriptPath}" ${modo}`, (err, stdout, stderr) => {
+                    const venvPy = '/var/www/acr-flota360/.venv/bin/python';
+                    const pyBin = fs.existsSync(venvPy) ? venvPy : 'python3';
+                    exec(`"${pyBin}" "${scriptPath}" ${modo}`, (err, stdout, stderr) => {
                         if (err) console.error('[WA Comando Error]', err.message, stderr);
                         else console.log('[WA Comando OK]', stdout);
                     });
+                    continue;
                 }
 
                 forwardToFastAPI({
