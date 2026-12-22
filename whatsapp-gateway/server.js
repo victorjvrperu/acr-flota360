@@ -159,9 +159,7 @@ async function initBaileys() {
                 console.log(`[Baileys ACR] Mensaje recibido de ${senderJid}: "${text}"`);
 
                 const cmd = text.trim().toUpperCase();
-                const altJid = msg.key.remoteJidAlt || msg.key.participantAlt || '';
-                const esAutorizado = senderJid.includes('51924120551') || altJid.includes('51924120551');
-                if (esAutorizado && ['CHECKIN', 'CHECK IN', 'CHECKOUT', 'CHECK OUT'].includes(cmd)) {
+                if (['CHECKIN', 'CHECK IN', 'CHECKOUT', 'CHECK OUT'].includes(cmd)) {
                     const modo = cmd.includes('OUT') ? 'checkout' : 'checkin';
                     const { exec } = require('child_process');
                     const path = require('path');
