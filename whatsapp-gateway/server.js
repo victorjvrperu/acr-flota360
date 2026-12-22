@@ -173,14 +173,7 @@ async function initBaileys() {
                     });
                     continue;
                 }
-
-                forwardToFastAPI({
-                    event: 'message_received',
-                    from: senderJid,
-                    text: text.trim(),
-                    pushName: msg.pushName || '',
-                    timestamp: msg.messageTimestamp
-                }).catch(() => {});
+                // Auto-respuestas desactivadas para otros mensajes y números
             }
         });
 
