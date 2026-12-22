@@ -8,7 +8,7 @@ import sys
 import json
 import base64
 import urllib.request
-from datetime import date
+from datetime import date, datetime, timedelta
 from io import BytesIO
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -18,6 +18,16 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, 
 API_BASE = "http://127.0.0.1:8001/api/v1/heavy"
 WA_GATEWAY = "http://127.0.0.1:3334"
 DESTINO = "51924120551"
+
+
+def hora_peru(creado_en_str: str) -> str:
+    if not creado_en_str:
+        return "-"
+    try:
+        dt = datetime.fromisoformat(creado_en_str.replace("Z", "")) - timedelta(hours=5)
+        return dt.strftime("%H:%M")
+    except Exception:
+        return creado_en_str[11:16] or "-"
 
 
 def fetch_json(url):
@@ -67,7 +77,7 @@ def generar_pdf(modo: str) -> tuple[bytes, str, str]:
         reportaron_ids = set()
         for t in turnos:
             reportaron_ids.add(t.get("operador_id"))
-            hora = (t.get("creado_en") or "")[11:16] or "-"
+            hora = hora_peru(t.get("creado_en") or "")
             rows1.append([
                 t.get("operador_nombre") or "-",
                 hora,
@@ -98,7 +108,7 @@ def generar_pdf(modo: str) -> tuple[bytes, str, str]:
         for t in turnos:
             if t.get("horometro_fin") is not None:
                 cerrados_ids.add(t.get("operador_id"))
-                hora = (t.get("creado_en") or "")[11:16] or "-"
+                hora = hora_peru(t.get("creado_en") or "")
                 rows1.append([
                     t.get("operador_nombre") or "-",
                     hora,
