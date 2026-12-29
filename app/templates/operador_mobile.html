@@ -3333,7 +3333,7 @@
           if (typeof actualizarBannerConectividad === 'function') {
             actualizarBannerConectividad();
           }
-          return;
+          return true;
         }
       } catch (e) {
         console.warn('[DirectSync] Fallo envío directo, queda en cola:', e);
@@ -3341,6 +3341,7 @@
       if (window.heavyDB) {
         window.heavyDB.sincronizarBatch();
       }
+      return false;
     }
 
     async function finalizarCheckInInicio() {
@@ -3465,7 +3466,12 @@
       // Mostrar ventana de Check In Exitoso con mensaje de uso
       irVentana('win-checkin-exito');
 
-      enviarTurnoDirectoOCola('checkin', turnoData);
+      const badgeEl = document.getElementById('checkin-resumen-op');
+      const ok = await enviarTurnoDirectoOCola('checkin', turnoData);
+      if (badgeEl) {
+        const tag = ok ? ' ✅ (En servidor)' : ' ⚠️ (Pendiente de subida - Sin conexión)';
+        badgeEl.textContent = turnoEnCurso.operador_nombre + tag;
+      }
     }
 
     // ==========================================
