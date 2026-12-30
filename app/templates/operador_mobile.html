@@ -2080,6 +2080,13 @@
       catalogosLocales.proyectos = await window.heavyDB.obtenerCatalogoLocal('proyectos') || [];
       catalogosLocales.operadores = await window.heavyDB.obtenerCatalogoLocal('operadores') || [];
 
+      // Respaldo en localStorage por si IndexedDB falla o está vacío en modo offline
+      try {
+        if (!catalogosLocales.equipos.length) catalogosLocales.equipos = JSON.parse(localStorage.getItem('heavy_cat_equipos') || '[]');
+        if (!catalogosLocales.proyectos.length) catalogosLocales.proyectos = JSON.parse(localStorage.getItem('heavy_cat_proyectos') || '[]');
+        if (!catalogosLocales.operadores.length) catalogosLocales.operadores = JSON.parse(localStorage.getItem('heavy_cat_operadores') || '[]');
+      } catch (lsErr) {}
+
       // Refrescar siempre desde el servidor cuando haya conexión para mantener datos al día
       if (navigator.onLine) {
         try {
@@ -2096,6 +2103,11 @@
                 await window.heavyDB.guardarCatalogoLocal('operadores', catalogosLocales.operadores);
               } catch (dbErr) {}
             }
+            try {
+              localStorage.setItem('heavy_cat_equipos', JSON.stringify(catalogosLocales.equipos));
+              localStorage.setItem('heavy_cat_proyectos', JSON.stringify(catalogosLocales.proyectos));
+              localStorage.setItem('heavy_cat_operadores', JSON.stringify(catalogosLocales.operadores));
+            } catch (lsErr) {}
           }
         } catch (e) {
           console.warn("Fallo refresco de catálogos:", e);
